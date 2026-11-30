@@ -442,7 +442,7 @@ HttpResponse parallel_once(const HttpRequest& request, const std::string& path, 
         return http_download(request, path, progress, true, space);
     };
     if (sequential_only || (connections <= 1 && !have_state)) return sequential();
-    connections = std::max(1, std::min(connections, 8));
+    connections = std::max(1, std::min(connections, kMaxConnectionsPerDownload));
 
     // One byte, to learn the size, whether ranges work, where redirects end
     // and which version of the file the server has now.

@@ -363,7 +363,8 @@ void Catalog::load_config() {
     config_.skip_game_update_checks = plus["skipGameUpdateChecks"].boolean(true);
     config_.block_sony_updates = plus["blockSonyUpdates"].boolean(true);
     config_.background_downloads = plus["backgroundDownloads"].boolean(true);
-    config_.connections = (int)std::max<int64_t>(1, std::min<int64_t>(8, plus["connections"].integer(4)));
+    config_.connections =
+        (int)std::max<int64_t>(1, std::min<int64_t>(lib::kMaxConnectionsPerDownload, plus["connections"].integer(4)));
     config_.theme = plus["theme"].str() == "arcade" ? "arcade" : "modern";
     config_.homebrew_category = "All";
     for (const auto& group : homebrew_categories())

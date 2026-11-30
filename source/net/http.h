@@ -102,6 +102,10 @@ HttpResponse http_request(const HttpRequest& request);
 // always was and gets its notes from that answer.
 HttpResponse http_download(const HttpRequest& request, const std::string& path, const Progress& progress,
                            bool resume = false, const SpaceCheck& space = nullptr);
+// The most connections one download uses at once. Settings (ui/screens.cpp)
+// and config.json (store/catalog.cpp) keep `connections` within 1..this, and
+// http_download_parallel clamps what it is given to the same range.
+constexpr int kMaxConnectionsPerDownload = 16;
 // The same file over several connections at once (each asks for its own
 // range), which is much faster from servers that limit the speed of one
 // connection (archive.org). Progress is kept beside the partial file
