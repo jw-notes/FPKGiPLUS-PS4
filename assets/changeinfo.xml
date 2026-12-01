@@ -4,6 +4,14 @@
      sce_sys/changeinfo/changeinfo.xml, keeping only the versions up to the
      one being built (version.json), so a note can be written before its release. -->
 <changeinfo>
+  <changes app_ver="01.06">
+    <![CDATA[
+This version contains the following changes:
+- Move downloads up and down the queue with L2 and R2 on the Downloads tab. A download moved above the one downloading starts now; the other waits and continues later from where it stopped
+- Up to 16 connections per download (Settings), for faster downloads from servers that limit each connection
+- Downloads shows the free space of the console's storage again, instead of "free space not reported"
+    ]]>
+  </changes>
   <changes app_ver="01.05">
     <![CDATA[
 This version contains the following changes:

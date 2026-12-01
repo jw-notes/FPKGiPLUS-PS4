@@ -27,7 +27,7 @@ FPKGi+ is a standalone package browser, downloader and installer for jailbroken 
 - **Catalogue tabs:** Games, Updates, DLC, Apps, Homebrew, Emulators, Themes, Demos, PS1, PS2 and PSP. A tab only appears when its content list has entries. PS1, PS2 and PSP titles are shown in their own platform's case.
 - **Installed tab:** every game and app from your content lists that is installed on the console, in one place, with a **Show** filter (All, Games, Homebrew and so on) in Sort & filter.
 - **Built-in Homebrew list:** 17 open-source apps, games and emulators (Apollo Save Tool, RetroArch, DolphinPS4, Librarian and more), ready to download and keep updated. Tabs show cover art, region, version, size and required firmware, and installed titles get a tick.
-- **Downloads:** resumable downloads with up to 8 connections each. Choose the console or a USB drive as the destination. The queue survives closing the app, and the free space is checked before each download starts.
+- **Downloads:** resumable downloads with up to 16 connections each. Choose the console or a USB drive as the destination. Move downloads up and down the queue with L2 / R2; the queue survives closing the app, and the free space is checked before each download starts.
 - **Background downloads:** downloads keep going after FPKGi+ is closed and while you play other games; in rest mode they pause and continue when the console wakes. A notification appears when a download finishes or fails, wherever you are on the console. See [Background downloads](#background-downloads).
 - **Blocks PlayStation Network updates for fake packages:** an official update, or a full re-download, from PlayStation Network does not run on a game installed as a fake package and stops it starting. FPKGi+ removes these from the console's download queue as they appear, in the background, with FPKGi+ closed and while you play. System software updates and games you own are left alone. See [Blocking PlayStation Network updates](#blocking-playstation-network-updates).
 - **Custom HTTP headers:** send cookies or tokens with content-list fetches and downloads, for servers that need sign-in. See [Custom HTTP headers](#custom-http-headers).
@@ -199,6 +199,7 @@ You can also add or correct details without editing the list by creating `/data/
 | Downloads | Cross | Pause or resume the selected download; install a finished one |
 | | Square | Stop (the partial file is kept), or delete the file |
 | | Triangle | Clear finished entries (their PKGs are kept) |
+| | L2 / R2 | Move a waiting or paused download up / down the queue |
 | | Touch pad | Back to the top |
 
 ## Settings

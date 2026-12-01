@@ -1559,6 +1559,11 @@ public:
         const auto install = store::installation_progress(package);
         if (running || paused) h.push_back({kSquare, "Stop"});
         else if (!r.path.empty() && !installing) h.push_back({kSquare, "Delete file"});
+        // Waiting (queued or paused, not the one downloading): its place in the queue.
+        if (r.from_job && (r.job.state == store::JobState::Queued || paused)) {
+            h.push_back({kR2, "Move down"});
+            h.push_back({kL2, "Move up"});
+        }
         if (installing && install.attention != store::InstallAttention::None) h.push_back({kCross, "Resolve"});
         if (running || paused || installing) return h;
         const bool installed = install.state == store::InstallTaskState::Complete ||
@@ -1593,6 +1598,11 @@ public:
         const bool running = r.from_job &&
                              (r.job.state == store::JobState::Queued || r.job.state == store::JobState::Downloading);
         const bool paused = r.from_job && r.job.state == store::JobState::Paused;
+        // L2 / R2: earlier or later in the queue (the selection follows it).
+        if (r.from_job && (r.job.state == store::JobState::Queued || paused) && (in.repeat(kL2) || in.repeat(kR2))) {
+            if (store::downloads().move(r.item.url, in.repeat(kL2) ? -1 : 1)) scan();
+            return;
+        }
         if (in.press(kSquare)) {
             if (running || paused) {
                 store::downloads().cancel(r.item.url);

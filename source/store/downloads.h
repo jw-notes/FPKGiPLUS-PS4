@@ -97,6 +97,13 @@ public:
     // Resumes or retries a job at its original destination. False (and why in
     // `problem`) when that destination is a USB drive that is not connected.
     bool resume(const std::string& url, std::string* problem = nullptr);
+    // Moves a waiting (queued or paused) download one place earlier (-1) or
+    // later (+1) past the next waiting or downloading one: the queue runs top
+    // down. A queued download moved above the one downloading starts now, and
+    // that one goes back to the queue under it (its partial file kept, so it
+    // continues later). Finished ones keep their place. False when it cannot
+    // move further. The order is saved.
+    bool move(const std::string& url, int direction);
     // Cancels a queued or running download; the partial file is kept so it can
     // be continued later, but it leaves the active list.
     void cancel(const std::string& url);
@@ -124,8 +131,8 @@ public:
     // ---- the background downloader (FPKP00002, see store/service.h) -------------
     // The queue can be run by a separate background process, so downloads go
     // on after FPKGi+ is closed. The two talk through <data>/service/:
-    //   commands/<n>.json  the app's requests (add, pause, resume, cancel,
-    //                      clear, delete), each written whole, applied in order
+    //   commands/<n>.json  the app's requests (add, pause, resume, move,
+    //                      cancel, clear, delete), each written whole, applied in order
     //                      and removed by the service
     //   state.json         the service's list and progress, rewritten about
     //                      once a second, with a heartbeat and the downloads

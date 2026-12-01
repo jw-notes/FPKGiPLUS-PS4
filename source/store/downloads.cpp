@@ -38,6 +38,9 @@ std::thread g_thread;
 bool g_running = false;
 std::atomic<bool> g_stopping{false};
 std::atomic<bool> g_cancel_current{false}, g_pause_current{false};
+// The running download gives way to one moved above it: it goes back to the
+// queue (Queued, its partial file kept) instead of being paused.
+std::atomic<bool> g_requeue_current{false};
 std::string g_current_url;
 // Finished downloads waiting for the UI thread (install, toast).
 std::deque<uint64_t> g_finished;
@@ -368,6 +371,7 @@ void run_one(uint64_t id) {
         job->message.clear();
         g_cancel_current = false;
         g_pause_current = false;
+        g_requeue_current = false;
         g_current_url = item.url;
         changed();
     }
@@ -406,14 +410,14 @@ void run_one(uint64_t id) {
                 last_bytes = done;
                 std::lock_guard<std::mutex> l(g_lock);
                 Job* jp = by_id(id);
-                if (!jp) return !g_cancel_current && !g_pause_current && !g_stopping;
+                if (!jp) return !g_cancel_current && !g_pause_current && !g_requeue_current && !g_stopping;
                 Job& j = *jp;
                 j.done = done;
                 j.total = total ? total : item.size;
                 j.speed = speed;
                 platform::request_redraw();
             }
-            return !g_cancel_current && !g_pause_current && !g_stopping;
+            return !g_cancel_current && !g_pause_current && !g_requeue_current && !g_stopping;
         },
         catalog()->config().connections, in_order,
         // Asked once the server has given the real size, before a byte is
@@ -447,6 +451,10 @@ void run_one(uint64_t id) {
     } else if (g_pause_current) {
         j.state = JobState::Paused;
         j.message = "Paused.";
+    } else if (g_requeue_current) {
+        j.state = JobState::Queued;  // the worker takes the one moved above it first
+        j.message.clear();
+        LOG("downloads: %s waits for a download moved above it", item.title_id.c_str());
     } else if (!r.ok()) {
         j.state = JobState::Failed;
         j.message = r.insufficient_space ? r.error : lib::describe_failure(r);
@@ -815,6 +823,44 @@ bool Downloads::resume(const std::string& url, std::string* problem) {
     return true;
 }
 
+bool Downloads::move(const std::string& url, int direction) {
+    if (direction != -1 && direction != 1) return false;
+    bool preempt = false;
+    {
+        std::lock_guard<std::mutex> l(g_lock);
+        const auto waiting = [](const Job& j) { return j.state == JobState::Queued || j.state == JobState::Paused; };
+        size_t i = 0;
+        while (i < g_jobs.size() && !(g_jobs[i].item.url == url && waiting(g_jobs[i]))) ++i;
+        if (i == g_jobs.size()) return false;
+        // Its neighbour among the waiting ones and the one downloading (the
+        // worker takes the first queued job, so their order is the queue's).
+        long k = (long)i + direction;
+        while (k >= 0 && k < (long)g_jobs.size() && !waiting(g_jobs[k]) && g_jobs[k].state != JobState::Downloading)
+            k += direction;
+        if (k < 0 || k >= (long)g_jobs.size()) return false;
+        // A queued download moved above the one downloading starts now; that
+        // one goes back to the queue under it and continues later.
+        const bool overtakes = direction < 0 && g_jobs[i].state == JobState::Queued &&
+                               g_jobs[k].state == JobState::Downloading;
+        std::swap(g_jobs[i], g_jobs[k]);
+        if (g_service) {
+            // Shown moved at once; the service's next state confirms it.
+            lib::Json c = url_command("move", url);
+            c.set("direction", (int64_t)direction);
+            send_command(c);
+            ++g_revision;
+            return true;
+        }
+        if (overtakes && g_current_url == g_jobs[i].item.url) {
+            g_requeue_current = true;
+            preempt = true;
+        }
+        changed();
+    }
+    if (preempt) g_wake.notify_all();
+    return true;
+}
+
 void Downloads::cancel(const std::string& url) {
     std::lock_guard<std::mutex> l(g_lock);
     if (g_service) {
@@ -1040,6 +1086,8 @@ void Downloads::service_apply_commands() {
         } else if (op == "resume") {
             std::string problem;
             if (!resume(url, &problem)) LOG("service: resume not applied: %s", problem.c_str());
+        } else if (op == "move") {
+            if (!move(url, (int)c["direction"].integer(0))) LOG("service: move not applied");
         } else if (op == "cancel") {
             cancel(url);
         } else if (op == "clear") {

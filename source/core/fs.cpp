@@ -12,8 +12,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <memory>
+#include <mutex>
 #include <new>
+#include <set>
 
+#include "core/log.h"
 #include "core/text.h"
 #include "core/usb_ftp.h"
 
@@ -277,7 +280,24 @@ struct KernelStatfs {
 static_assert(sizeof(KernelStatfs) == 472, "FreeBSD 9 struct statfs");
 }  // namespace
 
-extern "C" int lib_kernel_statfs(const char* path, void* out) __asm__("statfs");
+// The system call itself (FreeBSD statfs, 396), as JellyFin-PS4 reads it:
+// libkernel's exported "statfs" did not answer on the console (Downloads
+// showed "free space not reported" for the console's own storage).
+extern "C" int orbis_syscall(int num, ...);  // goldhen_sdk/source/Syscall.c
+constexpr int kSysStatfs = 396;
+
+// Why an answer was not used, logged once per path so the log shows it.
+static void report_unknown_space(const std::string& path, const char* why, const KernelStatfs& fs, int error) {
+    static std::mutex lock;
+    static std::set<std::string> reported;
+    {
+        std::lock_guard<std::mutex> l(lock);
+        if (!reported.insert(path).second) return;
+    }
+    LOG("free space of %s unknown: %s (errno %d, version 0x%08x, block %llu, blocks %llu, free %llu, available %lld, %.16s)",
+        path.c_str(), why, error, fs.version, (unsigned long long)fs.block_size, (unsigned long long)fs.blocks,
+        (unsigned long long)fs.blocks_free, (long long)fs.blocks_available, fs.type_name);
+}
 
 bool free_space(const std::string& path, uint64_t& bytes) {
     bytes = 0;
@@ -288,16 +308,24 @@ bool free_space(const std::string& path, uint64_t& bytes) {
         unsigned char raw[1024];
     } answer;
     memset(&answer, 0, sizeof answer);
-    if (lib_kernel_statfs(path.c_str(), &answer) != 0) return false;
     const KernelStatfs& fs = answer.fs;
+    if (orbis_syscall(kSysStatfs, path.c_str(), &answer) != 0) {
+        report_unknown_space(path, "statfs failed", fs, errno);
+        return false;
+    }
     // An answer in any other layout is "unknown", never a wrong number.
     if (fs.version != 0x20030518u || fs.block_size == 0 || fs.block_size > (64u << 20) ||
         (fs.block_size & (fs.block_size - 1)) != 0 || fs.blocks == 0 || fs.blocks_free > fs.blocks ||
-        fs.blocks > UINT64_MAX / fs.block_size)
+        fs.blocks > UINT64_MAX / fs.block_size) {
+        report_unknown_space(path, "unexpected answer", fs, 0);
         return false;
+    }
     // Negative when only the reserve is left: nothing is free for the app.
     const uint64_t available = fs.blocks_available > 0 ? (uint64_t)fs.blocks_available : 0;
-    if (available > fs.blocks) return false;
+    if (available > fs.blocks) {
+        report_unknown_space(path, "more available than in total", fs, 0);
+        return false;
+    }
     bytes = available * fs.block_size;
     return true;
 }

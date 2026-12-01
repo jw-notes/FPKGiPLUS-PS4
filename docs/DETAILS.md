@@ -20,7 +20,7 @@ If the file changed on the server, before a resume or during a download, the par
 
 Before a download starts or resumes, FPKGi+ checks the free space at its destination. The space needed is the size reported by the server, less the bytes already saved by every connection, plus a 16 MB reserve. If that does not fit, the download stops with **Not enough free space**, showing how much is still to download, how much is free and how much to free. The partial download is kept, and **Retry** continues it.
 
-If free space cannot be read, the download is never blocked; Downloads shows **free space not reported**. This happens with a USB drive reached through GoldHEN's FTP server, or a console answer that does not look right. Console free space is read with the kernel's `statfs`, using the kernel's own structure layout, and an unexpected structure version counts as unknown.
+If free space cannot be read, the download is never blocked; Downloads shows **free space not reported**. This happens with a USB drive reached through GoldHEN's FTP server, or a console answer that does not look right. Console free space is read with the `statfs` system call (396), using the kernel's own structure layout, and an unexpected structure version counts as unknown (the log says why, once per folder).
 
 ### The queue
 
