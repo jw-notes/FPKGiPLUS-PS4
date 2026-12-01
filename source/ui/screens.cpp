@@ -20,6 +20,7 @@
 #include "core/worker.h"
 #include "gfx/image_cache.h"
 #include "net/archive.h"
+#include "net/http.h"
 #include "platform/platform.h"
 #include "store/covers.h"
 #include "store/service.h"
@@ -2249,7 +2250,8 @@ private:
         rows_.push_back({"Download destination", cfg.download_to_usb ? "USB drive" : "Console", [] { open_download_location_menu(); }, nullptr, false});
         rows_.push_back({"Connections per download", std::to_string(cfg.connections) + (cfg.connections == 1 ? " (slowest)" : ""), nullptr,
                          [cat](int dir) {
-                             cat->config().connections = std::max(1, std::min(8, cat->config().connections + dir));
+                             cat->config().connections =
+                                 std::max(1, std::min(lib::kMaxConnectionsPerDownload, cat->config().connections + dir));
                              cat->save_config();
                          },
                          false});
