@@ -47,6 +47,12 @@
     "metadata_source": "https://github.com/LightningMods/PS4-Store",
     "homebrew_category": "Utilities"
   },
+  "ORBC00001": {
+    "developer": "thedavidweng (repository maintainer)",
+    "description": "Broadcast gameplay directly from a jailbroken PS4 to Twitch, YouTube, Bilibili or a custom RTMP server using the console hardware encoder. Requires GoldHEN.",
+    "metadata_source": "https://github.com/thedavidweng/orbiscast",
+    "homebrew_category": "Utilities"
+  },
   "DVLX00001": {
     "developer": "diasurgical (repository maintainer)",
     "description": "Play Diablo and its Hellfire expansion using a modern recreation of the game engine. Requires your own original game data.",
