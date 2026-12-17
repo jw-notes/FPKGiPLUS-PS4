@@ -4,6 +4,12 @@
      sce_sys/changeinfo/changeinfo.xml, keeping only the versions up to the
      one being built (version.json), so a note can be written before its release. -->
 <changeinfo>
+  <changes app_ver="01.07">
+    <![CDATA[
+This version contains the following changes:
+- OrbisCast added to the built-in homebrew list: stream gameplay from the console to Twitch, YouTube, Bilibili or your own RTMP server
+    ]]>
+  </changes>
   <changes app_ver="01.06">
     <![CDATA[
 This version contains the following changes:
