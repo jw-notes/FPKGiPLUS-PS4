@@ -80,6 +80,16 @@
       "min_fw": null,
       "cover_url": null
     },
+    "https://github.com/thedavidweng/orbiscast/releases/latest/download/orbiscast-ps4.pkg": {
+      "title_id": "ORBC00001",
+      "region": "ALL",
+      "name": "OrbisCast",
+      "version": "0.6.0",
+      "release": "12-17-2026",
+      "size": 8192000,
+      "min_fw": "9.00",
+      "cover_url": null
+    },
     "https://github.com/diasurgical/DevilutionX/releases/download/1.5.5/devilutionx-ps4.pkg": {
       "title_id": "DVLX00001",
       "region": "ALL",
