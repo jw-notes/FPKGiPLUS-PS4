@@ -785,8 +785,13 @@ uint64_t http_partial_bytes(const std::string& path) {
 }
 
 std::string describe_failure(const HttpResponse& r) {
-    if (r.status == 401 && (origin_of(r.final_url) == "https://archive.org" ||
-                           ends_with(origin_of(r.final_url), ".archive.org")))
+    const std::string origin = origin_of(r.final_url);
+    const bool archive = origin == "https://archive.org" || ends_with(origin, ".archive.org");
+    // Archive.org answers 403 "Item not available" for an item it has taken
+    // down, whoever is signed in: do not send the user to check their account.
+    if (r.status == 403 && archive)
+        return "Archive.org refused this file (403). It has most likely been taken down or restricted; signing in again will not usually help.";
+    if (r.status == 401 && archive)
         return archive_signed_in() ? "Archive.org refused this session (401). Sign in again in Settings. Your account may not have access to this file." :
                "Archive.org requires sign-in (401). Open Settings > Archive.org account, sign in, then retry the download.";
     if (r.status == 401) return "The server asked for a user name and password, or rejected the ones in Settings.";
