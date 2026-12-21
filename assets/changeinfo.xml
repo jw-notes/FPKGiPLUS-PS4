@@ -4,6 +4,13 @@
      sce_sys/changeinfo/changeinfo.xml, keeping only the versions up to the
      one being built (version.json), so a note can be written before its release. -->
 <changeinfo>
+  <changes app_ver="01.08">
+    <![CDATA[
+This version contains the following changes:
+- When Archive.org refuses a download (403), FPKGi+ now says the file has most likely been taken down or restricted, instead of telling you to check your account
+- OrbisCast's version details corrected in the built-in homebrew list
+    ]]>
+  </changes>
   <changes app_ver="01.07">
     <![CDATA[
 This version contains the following changes:
